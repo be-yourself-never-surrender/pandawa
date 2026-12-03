@@ -151,7 +151,7 @@ export const BrainExplorer: React.FC<BrainExplorerProps> = ({ initialFilePath, o
     setNotice(`Importing ${entries.length} item(s)...`);
     try {
       const binaryExts = [".zip", ".pdf", ".docx", ".xlsx", ".xlsm"];
-      const skipSegs = new Set([".git", "node_modules", "__macosx", ".obsidian", ".ds_store"]);
+      const skipSegs = new Set([".git", "node_modules", "__macosx", ".ds_store"]);
       const payload: Array<{ name: string; content?: string; base64?: string }> = [];
       const clientSkipped: Array<{ path: string; reason: string }> = [];
 
@@ -531,7 +531,7 @@ export const BrainExplorer: React.FC<BrainExplorerProps> = ({ initialFilePath, o
               <code className="text-white">{uploadFolder || "root"}</code>
             </div>
             <div className="text-[11px] text-zinc-400 font-normal">
-              Subfolder hierarchy &amp; Obsidian vaults are preserved automatically
+              Subfolder hierarchy &amp; nested Markdown folders are preserved automatically
             </div>
           </div>
         </div>
@@ -565,7 +565,7 @@ export const BrainExplorer: React.FC<BrainExplorerProps> = ({ initialFilePath, o
                   />
                 </label>
                 <label
-                  title={`Import Entire Folder / Obsidian Vault into ${uploadFolder || "root"}`}
+                  title={`Import Entire Folder into ${uploadFolder || "root"}`}
                   className={`p-1.5 rounded-lg bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/35 text-violet-300 cursor-pointer ${
                     importing ? "opacity-50 pointer-events-none" : ""
                   }`}
@@ -792,7 +792,7 @@ export const BrainExplorer: React.FC<BrainExplorerProps> = ({ initialFilePath, o
           </div>
         </div>
 
-        {/* Living Brain [[wikilink]] & Backlinks Bar (Beyond Obsidian) */}
+        {/* Brain [[wikilink]] & Backlinks Bar */}
         {activeFile && (
           <div className="px-4 py-1.5 bg-[#0c0c0e] border-b border-white/[0.06] flex flex-wrap items-center gap-2 text-[11px]">
             {(() => {

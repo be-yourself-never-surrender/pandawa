@@ -414,7 +414,7 @@ export function createApiRouter(broadcast: (ev: Record<string, unknown>) => void
   });
 
   // ========================
-  // VISUAL CANVAS TOPOLOGY (n8n-style Brain & Team Graph)
+  // VISUAL CANVAS TOPOLOGY (Brain & Team Graph)
   // ========================
   router.get("/topology", (_req: Request, res: Response) => {
     const db = getDb();
@@ -2266,7 +2266,7 @@ export function createApiRouter(broadcast: (ev: Record<string, unknown>) => void
     const out = await dispatchChannelNotification(
       String(req.params.id),
       "Pandawa Channel Test",
-      "Connection verified from Pandawa OS Control Plane."
+      "Connection verified from Pandawa Studio Control Plane."
     );
     res.json(out);
   });
@@ -2817,7 +2817,7 @@ export function createApiRouter(broadcast: (ev: Record<string, unknown>) => void
   });
 
   // ========================
-  // LIVING BRAIN WIKILINK GRAPH (Beyond Obsidian)
+  // BRAIN WIKILINK GRAPH
   // ========================
   router.get("/files/graph", (_req: Request, res: Response) => {
     res.json(getBrainLinkGraph());
@@ -2910,7 +2910,7 @@ export function createApiRouter(broadcast: (ev: Record<string, unknown>) => void
   });
 
   // ========================
-  // ALWAYS-ON BACKGROUND MISSION JOBS (Beyond OpenClaw)
+  // ALWAYS-ON BACKGROUND MISSION JOBS
   // ========================
   router.get("/jobs", (_req: Request, res: Response) => {
     res.json({ jobs: listBackgroundJobs(50) });
@@ -2922,7 +2922,7 @@ export function createApiRouter(broadcast: (ev: Record<string, unknown>) => void
   });
 
   // ========================
-  // HYBRID SEMANTIC VECTOR BRAIN SEARCH (Beyond Obsidian)
+  // HYBRID SEMANTIC VECTOR BRAIN SEARCH
   // ========================
   router.get("/brain/semantic/status", async (_req: Request, res: Response) => {
     res.json(await getSemanticBrainStatus());
@@ -2950,7 +2950,7 @@ export function createApiRouter(broadcast: (ev: Record<string, unknown>) => void
   });
 
   // ========================
-  // PROACTIVE AUTONOMOUS HEARTBEAT DAEMON (Beyond OpenClaw)
+  // PROACTIVE AUTONOMOUS HEARTBEAT DAEMON
   // ========================
   router.get("/heartbeat", (_req: Request, res: Response) => {
     res.json({

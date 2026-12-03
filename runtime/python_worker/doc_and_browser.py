@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Pandawa v6 — Hybrid Python Living Worker (Documents + Real Playwright Browser)
-Runs on-demand so idle VPS memory stays minimal while giving Pandawa agents
-full Python ecosystem power (PDF/DOCX/XLSX parsing + interactive Playwright browser).
+Pandawa Studio v7.0 - Hybrid Python Worker (Documents, Android Packages + Playwright Browser)
+Runs on-demand so idle VPS memory stays minimal while giving Pandawa Studio agents
+full Python ecosystem power (PDF/DOCX/XLSX/APK/APKS parsing + interactive Playwright browser).
 """
 import hashlib
 import io
@@ -28,7 +28,7 @@ TEXT_EXTS = {
 }
 RICH_DOC_EXTS = {".pdf", ".docx", ".xlsx", ".xlsm"}
 ANDROID_PKG_EXTS = {".apk", ".apks", ".xapk", ".aab"}
-SKIP_SEGMENTS = {".git", "node_modules", "__macosx", ".obsidian", ".venv", "__pycache__", ".ds_store"}
+SKIP_SEGMENTS = {".git", "node_modules", "__macosx", ".venv", "__pycache__", ".ds_store"}
 
 MAX_ZIP_ENTRIES_INSPECT = 50000
 MAX_MANIFEST_BYTES = 4 * 1024 * 1024

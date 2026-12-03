@@ -5,7 +5,7 @@ interface PandawaMarkProps {
 }
 
 /**
- * Bespoke minimalist geometric emblem for Pandawa OS:
+ * Bespoke minimalist geometric emblem for Pandawa Studio:
  * Five faceted strokes converging into a sharp spearhead/crest.
  */
 export const PandawaMark: React.FC<PandawaMarkProps> = ({ className = "w-5 h-5" }) => (

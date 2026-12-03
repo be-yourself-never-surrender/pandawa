@@ -55,7 +55,7 @@ const C = {
 
 function printHelp() {
   console.log(`
-${C.amber}${C.bold}⚡ Pandawa OS v${PANDAWA_VERSION} — Living Agentic OS & Layered Brain CLI${C.reset}
+${C.amber}${C.bold}⚡ Pandawa Studio v${PANDAWA_VERSION} - Multi-Agent & Layered Brain CLI${C.reset}
 
 ${C.bold}Usage:${C.reset}
   pandawa start                      Start Pandawa Web Studio, API & Background Daemon (port ${PORT})
@@ -126,7 +126,7 @@ async function cmdStatus() {
   const jobs = listBackgroundJobs(20);
   const activeJobs = jobs.filter((j) => j.status === "running" || j.status === "queued").length;
 
-  console.log(`\n${C.amber}${C.bold}⚡ PANDAWA v${PANDAWA_VERSION} — LIVING AGENTIC OS STATUS${C.reset}`);
+  console.log(`\n${C.amber}${C.bold}⚡ PANDAWA STUDIO v${PANDAWA_VERSION} - RUNTIME STATUS${C.reset}`);
   console.log(`   Data Dir       : ${DATA_DIR}`);
   console.log(`   Approval Mode  : ${C.cyan}${getApprovalMode()}${C.reset}`);
   console.log(`   Brains (${brains.length})     : ${brains.map((b) => `[${b.layer}] ${b.name}`).join(", ")}`);
@@ -483,7 +483,7 @@ async function cmdLive(initialPrompt: string) {
     return;
   }
 
-  console.log(`\n${C.amber}${C.bold}⚡ Pandawa v${PANDAWA_VERSION} — Live Interactive Terminal OS${C.reset}`);
+  console.log(`\n${C.amber}${C.bold}⚡ Pandawa Studio v${PANDAWA_VERSION} - Live Interactive Terminal${C.reset}`);
   console.log(
     `${C.dim}   Target: ${targetType}:${targetId} | Approval: ${getApprovalMode()} | Type /mode execute for Plan→Build→Verify${C.reset}`
   );

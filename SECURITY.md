@@ -1,4 +1,4 @@
-# Security Policy — Pandawa OS
+# Security Policy - Pandawa Studio
 
 ## Supported Versions
 
@@ -6,7 +6,7 @@ Security fixes are applied to the latest `7.x` release on `main`.
 
 ## Built-In Security Controls (v7.0+)
 
-Pandawa OS is designed for **self-hosted freedom** (zero hidden content censorship) while enforcing strong perimeter and credential hygiene by default:
+Pandawa Studio is designed for **self-hosted freedom** (zero hidden content censorship) while enforcing strong perimeter and credential hygiene by default:
 
 1. **Unique First-Boot Admin Secret:** Fresh installs generate a random 16-character admin password (saved `0600` to `data/.initial_password` and deleted automatically upon password change) unless `PANDAWA_DEFAULT_PASSWORD` is explicitly set.
 2. **Per-IP Login Rate Limiting & Lockout:** Progressive backoff (`429 Too Many Requests` + `Retry-After`) after 5 failed login attempts per IP.

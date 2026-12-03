@@ -315,7 +315,7 @@ export async function handleChannelControlCommand(params: {
 
   if (cmd === "/start" || cmd === "/help") {
     const body =
-      `Pandawa OS v${PANDAWA_VERSION} (${params.platformLabel})\n` +
+      `Pandawa Studio v${PANDAWA_VERSION} (${params.platformLabel})\n` +
       `${buildRouteLines(params.ch, route)}\n` +
       `\nSend any message to run your ${route.targetType === "agent" ? "agent" : "team"}, or use:\n` +
       `/status · /stop · /new · /approve [id] · /auto [id] · /reject [id] · /term · /help`;
@@ -424,7 +424,7 @@ export async function handleChannelControlCommand(params: {
     const tRes = await listTerminals(activeSessionId ? { sessionId: activeSessionId } : undefined);
     const modeNow = getApprovalMode(activeSessionId);
     await params.replyFn(
-      `Pandawa OS v${PANDAWA_VERSION} Status\n` +
+      `Pandawa Studio v${PANDAWA_VERSION} Status\n` +
         `${buildRouteLines(params.ch, route)}\n` +
         `- Active Mission: ${activeSessionId ? `RUNNING (${activeSessionId})` : "idle"}\n` +
         `- Approval Mode: ${modeNow}\n` +

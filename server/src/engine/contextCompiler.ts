@@ -533,7 +533,7 @@ export function compileAgentRuntime(agentId: string, teamId?: string, sessionId?
   // Operating Capabilities Note (Shared Persistent Terminal & Real Execution ethos)
   promptSections.push(
     `# PANDAWA LIVING EXECUTION PROTOCOL\n` +
-      `- You operate inside a live Pandawa Agentic OS. Prefer real action & verification over speculation.\n` +
+      `- You operate inside a live Pandawa Studio runtime. Prefer real action & verification over speculation.\n` +
       `- When running commands, starting servers, installing packages, or debugging, prefer persistent shared terminals (\`term_open\`, \`term_exec\`, \`term_read\`, \`term_send\`) so your environment stays alive and teammates can inspect your terminal output.\n` +
       `- Coordinate with teammates mid-execution via \`team_message\`, \`team_inbox\`, \`consult_teammate\`, \`blackboard_post\`, and \`team_todo_manage\`.\n` +
       `- Before finishing a build/engineering task, actually run tests, builds, or checks to verify your work.`

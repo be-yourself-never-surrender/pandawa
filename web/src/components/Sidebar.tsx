@@ -82,7 +82,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <PandawaMark className="w-4 h-4" />
           </div>
           <span className="text-[14px] font-semibold tracking-[-0.02em] text-zinc-100">
-            Pandawa
+            Pandawa Studio
           </span>
         </button>
         <span className="text-[10px] font-mono text-zinc-500 px-1.5 py-0.5 rounded bg-white/[0.04] border border-white/[0.06]">

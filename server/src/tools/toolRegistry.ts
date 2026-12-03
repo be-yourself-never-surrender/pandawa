@@ -1388,7 +1388,7 @@ const TOOLS: PandawaTool[] = [
         method: String(args.method || "GET"),
         signal: ctx.signal || AbortSignal.timeout(20_000),
         headers: {
-          "User-Agent": "Pandawa-Agentic-OS/7.0",
+          "User-Agent": "Pandawa-Studio/7.0",
           ...(args.body ? { "Content-Type": "application/json" } : {}),
         },
         body: args.body ? String(args.body) : undefined,

@@ -860,7 +860,7 @@ export const BrainCanvas: React.FC<BrainCanvasProps> = ({
 
   return (
     <div className="flex flex-col h-screen bg-[#09090b]">
-      {/* Top Action Palette (n8n style, wraps cleanly on narrow screens) */}
+      {/* Top Action Palette (wraps cleanly on narrow screens) */}
       <header className="min-h-14 px-4 py-2 bg-[#0c0c0e] border-b border-white/[0.07] flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-1.5 flex-wrap">
           <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider mr-1 hidden 2xl:inline">

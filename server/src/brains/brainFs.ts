@@ -573,7 +573,7 @@ export function resolveWikilinkTarget(
   );
   if (suffix) return suffix.path;
 
-  // 3. Stem/basename match (Obsidian style [[architecture]] -> main-brain/architecture.md)
+  // 3. Stem/basename match (wikilink shorthand [[architecture]] -> main-brain/architecture.md)
   const byStem = allFiles.find((f) => f.stem.toLowerCase() === q || f.name.toLowerCase() === q);
   if (byStem) return byStem.path;
 

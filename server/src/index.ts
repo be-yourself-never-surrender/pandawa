@@ -257,7 +257,7 @@ setTimeout(() => {
 }, 2500);
 
 server.listen(PORT, HOST, () => {
-  console.log(`[Pandawa OS v${PANDAWA_VERSION}] Living Agentic OS running at http://${HOST}:${PORT}`);
+  console.log(`[Pandawa Studio v${PANDAWA_VERSION}] Multi-Agent Control Plane running at http://${HOST}:${PORT}`);
 });
 
 function shutdown(): void {

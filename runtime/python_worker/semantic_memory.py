@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Pandawa OS v6.5 — Hybrid Semantic Vector + BM25 + [[Wikilink]] Brain Memory Engine
+Pandawa Studio v7.0 - Hybrid Semantic Vector + BM25 + [[Wikilink]] Brain Memory Engine
 - Works 100% offline with zero heavy ML RAM bloat (sublinear TF-IDF + char 3-gram + synonym/stem expansion + wikilink boost).
 - Automatically upgrades to dense neural vector embeddings (OpenAI / Gemini / OpenRouter / Ollama)
   with SHA-256 chunk caching in SQLite whenever an embedding endpoint is supplied.

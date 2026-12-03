@@ -43,8 +43,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onSuccess }) => {
             <PandawaMark className="w-4 h-4" />
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-[15px] font-semibold tracking-[-0.02em] text-zinc-100">Pandawa</span>
-            <span className="text-[11px] font-mono text-zinc-500">OS 7.0</span>
+            <span className="text-[15px] font-semibold tracking-[-0.02em] text-zinc-100">Pandawa Studio</span>
+            <span className="text-[11px] font-mono text-zinc-500">v7.0</span>
           </div>
         </div>
 

@@ -173,7 +173,7 @@ export const AutomationPage: React.FC<AutomationPageProps> = ({ onOpenFile, onOp
         </p>
       </div>
 
-      {/* PROACTIVE AUTONOMOUS HEARTBEAT DAEMON (Beyond OpenClaw) */}
+      {/* PROACTIVE AUTONOMOUS HEARTBEAT DAEMON */}
       <section className="rounded-xl bg-[#111113] border border-emerald-500/35 p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>

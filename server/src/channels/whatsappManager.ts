@@ -328,7 +328,7 @@ export async function startWhatsAppQrChannel(
         ...(version ? { version } : {}),
         auth: state,
         logger: silentLogger as never,
-        browser: Browsers.macOS("Pandawa OS"),
+        browser: Browsers.macOS("Pandawa Studio"),
         printQRInTerminal: false,
         markOnlineOnConnect: false,
         syncFullHistory: false,

@@ -38,7 +38,6 @@ const SKIP_DIRS = new Set([
   ".venv",
   "venv",
   "__macosx",
-  ".obsidian",
   ".next",
   "dist",
   "build",

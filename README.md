@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="assets/banner.jpg" alt="Pandawa OS — Living Agentic Team OS & Visual Control Plane" width="100%">
+  <img src="assets/banner.jpg" alt="Pandawa Studio - Multi-Agent Team Platform & Visual Control Plane" width="100%">
 </p>
 
-<h1 align="center">PANDAWA OS</h1>
+<h1 align="center">PANDAWA STUDIO</h1>
 
 <p align="center">
-  <strong>Self-Hosted Agentic Team OS · Visual Control Plane (Brain Canvas) · Omnichannel (WhatsApp QR/Cloud, Telegram, Discord, Slack) · xterm.js PTY · Skill Installer</strong>
+  <strong>Self-Hosted Multi-Agent Studio · Visual Control Plane (Brain Canvas) · Omnichannel (WhatsApp QR/Cloud, Telegram, Discord, Slack) · xterm.js PTY · Skill Installer</strong>
 </p>
 
 <p align="center">
@@ -22,22 +22,22 @@
 
 ---
 
-**Pandawa OS** is a clean-room, self-hosted **Agentic Team Operating System** built with a **Hybrid TypeScript + Python architecture** and an **Obsidian Instrument Visual Control Plane**.
+**Pandawa Studio** is a clean-room, self-hosted **Multi-Agent Team Platform** built with a **Hybrid TypeScript + Python architecture** and a **Visual Control Plane**.
 
-- **Web UI = Pure Control Plane (Zero Web Chat Bloat):** Use the Web UI (`Command Center`, `Live Monitor` read-only group-chat spectator, `Workspaces` explorer with checkpoints/rollback, `Brain Canvas`, `Channels`, `Brain Files`, `AI Providers`, `Skills & Memory`, `Live Terminal`, `Automation & MCP`, `⌘K` Command Palette) to assemble agents, inspect workspaces, watch live inter-agent collaboration, and monitor terminals — while chatting with your Pandawa teams daily from **WhatsApp (QR Baileys OR Official Meta Cloud API)**, **Telegram**, **Discord**, **Slack**, **Webhooks**, or CLI (`pandawa live`).
-- **Minimal Clean-Slate Starter:** Fresh installs start lean (**5 clean nodes on Brain Canvas**, **2 starter agents**, **4 editable Brain files**) so you can customize immediately without deleting 20 boilerplate nodes — or spawn full multi-agent squads (`Pandawa Lima`, `Software`, `Growth`, `Research`) in 1 click.
-- **Zero Mock · Zero Dry-Run · Hardened by Default:** Missing AI providers fail fast with HTTP `422` (never simulated responses). Unique random first-boot password, login rate-limiting (`429`), instant JWT revocation on password change, single-use 30s WebSocket tickets, same-origin CORS, mandatory webhook secrets, `AES-256-GCM` encryption for all provider/channel/MCP secrets, cloud-metadata SSRF blocking, Linux `bubblewrap` (`bwrap`) OS-level namespace isolation (`auto | bwrap | off`), and non-root Docker — with **zero hidden content censorship** (governed solely by your Approval Gate).
+- **Web UI = Pure Control Plane (Zero Web Chat Bloat):** Use the Web UI (`Command Center`, `Live Monitor` read-only group-chat spectator, `Workspaces` explorer with 250 MB streaming uploads & checkpoints/rollback, `Brain Canvas`, `Channels`, `Brain Files`, `AI Providers`, `Skills & Memory`, `Live Terminal`, `Automation & MCP`, `⌘K` Command Palette) to assemble agents, inspect workspaces, watch live inter-agent collaboration, and monitor terminals, while chatting with your Pandawa teams daily from **WhatsApp (QR Baileys OR Official Meta Cloud API)**, **Telegram**, **Discord**, **Slack**, **Webhooks**, or CLI (`pandawa live`).
+- **Minimal Clean-Slate Starter:** Fresh installs start lean (**5 clean nodes on Brain Canvas**, **2 starter agents**, **4 editable Brain files**) so you can customize immediately without deleting boilerplate nodes, or spawn full multi-agent squads (`Pandawa Lima`, `Software`, `Growth`, `Research`) in 1 click.
+- **Zero Mock · Zero Dry-Run · Hardened by Default:** Missing AI providers fail fast with HTTP `422` (never simulated responses). Unique random first-boot password, login rate-limiting (`429`), instant JWT revocation on password change, single-use 30s WebSocket tickets, same-origin CORS, mandatory webhook secrets, `AES-256-GCM` encryption for all provider/channel/MCP secrets, cloud-metadata SSRF blocking, Linux `bubblewrap` (`bwrap`) namespace isolation (`auto | bwrap | off`), and non-root Docker, with **zero hidden content censorship** (governed solely by your Approval Gate).
 
 <table>
 <tr><td><b>Read-Only Live Mission Monitor</b></td><td>Spectator group-chat view (no web chat input bloat) streaming live Smart Triage phases, inter-agent <code>team_message</code> &amp; read receipts, <code>consult_teammate</code> Q&amp;A, shared tasks, Blackboard posts, tool runs, and live typing status alongside session token &amp; cost telemetry.</td></tr>
-<tr><td><b>Team Workspaces Explorer &amp; Rollback</b></td><td>Per-team isolated workspaces (<code>data/workspaces/&lt;teamId&gt;/</code>) inspectable directly in Web UI: collapsible file tree, code/text/image preview, Bearer-authenticated download, plus workspace snapshot checkpoints and 1-click rollback.</td></tr>
-<tr><td><b>OS-Level Sandbox (<code>bubblewrap</code>) &amp; Provider Observability</b></td><td>On Linux hosts, shell/code/verify commands execute inside <code>bwrap</code> namespaces (<code>--tmpfs</code> hides <code>.vault.key</code>/DB/peer workspaces, Brains read-only, active team workspace read-write) with clean <code>scoped_cwd</code> fallback elsewhere. Includes live <b>Check AI Health</b> probing (<code>ready</code> / <code>no_key</code> / <code>error</code>), Brain Canvas key alerts, and per-agent/model/team USD cost estimation.</td></tr>
+<tr><td><b>Team Workspaces Explorer, Streaming Upload &amp; Rollback</b></td><td>Per-team isolated workspaces (<code>data/workspaces/&lt;teamId&gt;/</code>) inspectable directly in Web UI: collapsible file tree, drag-and-drop streaming uploads up to 250 MB (including <code>.apk</code>/<code>.apks</code>/<code>.xapk</code>/<code>.aab</code> with native Android manifest &amp; split inspection), code/text/image preview, Bearer-authenticated download, plus workspace snapshot checkpoints and 1-click rollback.</td></tr>
+<tr><td><b>Linux Namespace Sandbox (<code>bubblewrap</code>) &amp; Provider Observability</b></td><td>On Linux hosts, shell/code/verify commands execute inside <code>bwrap</code> namespaces (<code>--tmpfs</code> hides <code>.vault.key</code>/DB/peer workspaces, Brains read-only, active team workspace read-write) with clean <code>scoped_cwd</code> fallback elsewhere. Includes live <b>Check AI Health</b> probing (<code>ready</code> / <code>no_key</code> / <code>error</code>), Brain Canvas key alerts, and per-agent/model/team USD cost estimation.</td></tr>
 <tr><td><b>Visual Control Plane &amp; Channel Routing (Brain Canvas)</b></td><td>Wire <b>Channels</b> (WhatsApp / Telegram / Webhooks) → <b>Team Brains</b> → <b>Agents</b> → <b>AI Models</b> → <b>Files/Folders</b> &amp; <b>Toolpacks</b> visually with live provider health badges &amp; missing-key alerts. Saving a <code>Channel → Team/Agent</code> wire updates live bot routing instantly without restarting!</td></tr>
 <tr><td><b>Smart Triage &amp; Programmatic Execute &amp; Verify (Up to 100 Steps)</b></td><td><code>execute</code> mode starts with Lead <b>Smart Triage</b> (<code>direct_reply</code> for casual chat without waking specialists, or selective delegation with <code>needsReview</code>) → Builders work under enforced locks in <b>per-team isolated workspaces</b> → Real peer collaboration (<code>consult_teammate</code>, live mid-turn <code>team_message</code> with read receipts, Team Blackboard) → Programmatic exit-code <code>verifyCmd</code> gate &amp; <b>targeted conversational audit &amp; revision</b> (Auditor directs <code>REVISE [Agent]</code> notes &amp; read-receipted <code>team_message</code> threads ONLY to flagged teammates without re-running passing peers).</td></tr>
-<tr><td><b>Full Omnichannel Media &amp; Messaging (WhatsApp QR/Cloud + Telegram + Discord)</b></td><td>Supports inbound &amp; outbound photos (Vision), PDF/DOCX/XLSX/text documents, audio/voice, and video across <b>Telegram Bot</b>, <b>WhatsApp QR (Baileys)</b>, <b>WhatsApp Meta Cloud API</b> (HMAC-SHA256 verified), and <b>Discord</b> uploads via <code>channel_send_file</code> — delivering clean natural replies with persistent threads (<code>/new</code>) and mobile approvals (<code>/approve</code>, <code>/auto</code>, <code>/reject</code>, <code>/term</code>).</td></tr>
-<tr><td><b>Official API Keys + OpenAI Responses API &amp; Custom Gateways</b></td><td>Connect official keys (<b>OpenAI</b> Chat Completions or native <code>openai_responses</code> <code>/v1/responses</code>, <b>Anthropic</b>, <b>Gemini</b>, <b>DeepSeek</b>, <b>OpenRouter</b>), <b>Ollama</b>, or your own external proxy such as a <b>9Router / LiteLLM Gateway</b> preset — keeping Pandawa focused cleanly on Agentic Teaming.</td></tr>
-<tr><td><b>Pandawa Skill Installer (GitHub / URL / .zip / Folder / CLI)</b></td><td>Install multi-file <code>SKILL.md</code> packages (preserving <code>scripts/</code> &amp; <code>references/</code>) from <b>GitHub repos/folders</b> (<code>owner/repo</code>), raw URLs, <code>.zip</code> packs, or local folders — with <b>pre-install preview &amp; static security scanning</b> (<code>CLEAN</code> / <code>REVIEW</code> / <code>CAUTION</code>) and 1-click uninstall.</td></tr>
-<tr><td><b>Executable Layered Brain Vault (<code>[[wikilinks]]</code>)</b></td><td><code>Main Brain → Team Brain → Personal Brain</code> stored as plain Markdown with <code>[[wikilinks]]</code>, backlinks, SQLite FTS5, hybrid semantic search (offline TF-IDF + optional neural RRF), and bulk import for <b>Files, Obsidian Folders, <code>.zip</code>, PDF, DOCX, and XLSX</b>.</td></tr>
+<tr><td><b>Full Omnichannel Media &amp; Messaging (WhatsApp QR/Cloud + Telegram + Discord)</b></td><td>Supports inbound &amp; outbound photos (Vision), PDF/DOCX/XLSX/text documents, Android packages (<code>.apk</code>/<code>.apks</code>/<code>.xapk</code>/<code>.aab</code>), audio/voice, and video across <b>Telegram Bot</b>, <b>WhatsApp QR (Baileys)</b>, <b>WhatsApp Meta Cloud API</b> (HMAC-SHA256 verified), and <b>Discord</b> uploads via <code>channel_send_file</code>, delivering clean natural replies with persistent threads (<code>/new</code>) and mobile approvals (<code>/approve</code>, <code>/auto</code>, <code>/reject</code>, <code>/term</code>).</td></tr>
+<tr><td><b>Official API Keys + OpenAI Responses API &amp; Custom Gateways</b></td><td>Connect official keys (<b>OpenAI</b> Chat Completions or native <code>openai_responses</code> <code>/v1/responses</code>, <b>Anthropic</b>, <b>Gemini</b>, <b>DeepSeek</b>, <b>OpenRouter</b>), <b>Ollama</b>, or your own external OpenAI-compatible gateway preset, keeping Pandawa Studio focused cleanly on multi-agent orchestration.</td></tr>
+<tr><td><b>Pandawa Skill Installer (GitHub / URL / .zip / Folder / CLI)</b></td><td>Install multi-file <code>SKILL.md</code> packages (preserving <code>scripts/</code> &amp; <code>references/</code>) from <b>GitHub repos/folders</b> (<code>owner/repo</code>), raw URLs, <code>.zip</code> packs, or local folders, with <b>pre-install preview &amp; static security scanning</b> (<code>CLEAN</code> / <code>REVIEW</code> / <code>CAUTION</code>) and 1-click uninstall.</td></tr>
+<tr><td><b>Executable Layered Brain Vault (<code>[[wikilinks]]</code>)</b></td><td><code>Main Brain → Team Brain → Personal Brain</code> stored as plain Markdown with <code>[[wikilinks]]</code>, backlinks, SQLite FTS5, hybrid semantic search (offline TF-IDF + optional neural RRF), and bulk import for <b>Files, Nested Folders, <code>.zip</code>, PDF, DOCX, and XLSX</b>.</td></tr>
 <tr><td><b>Real-Time xterm.js PTY Terminal (Linux / macOS / WSL2)</b></td><td>Interactive 60fps ANSI terminal inside Web Control Plane (<code>xterm.js</code> ↔ single-use WS ticket ↔ Python PTY ↔ team-scoped <code>tmux</code>) shared live with teammates in their team workspace, or attach via SSH (<code>pandawa term attach &lt;name&gt;</code>). <i>(Windows: run under WSL2 or Docker for PTY/tmux.)</i></td></tr>
 <tr><td><b>47 Built-In Power Tools + Live MCP + Heartbeat Daemon</b></td><td>Team-scoped PTY/tmux terminals &amp; managed processes, genuine inter-agent <code>consult_teammate</code> &amp; <code>team_message</code>/<code>team_inbox</code> (with SQLite read receipts), <code>channel_send_file</code> (omnichannel media upload), <code>brain_semantic_search</code>, <code>heartbeat_configure</code> (24/7 daemon), atomic file patching &amp; checkpoints, Python/Node/Bash execution, web search, Playwright + Vision, cron, and <b>HTTP/STDIO MCP</b>.</td></tr>
 <tr><td><b>Commercial Brain Kits (<code>.pandawa.json</code>)</b></td><td>Export any Team + Layered Brains + Canvas topology into a portable kit (providers, channels &amp; secrets are never exported) with a pre-install Preview Modal.</td></tr>
@@ -56,14 +56,14 @@
                                      │  (Routed live via Visual Brain Canvas)
                                      ▼
 ┌────────────────────────────────────────────────────────────────────────────┐
-│        Obsidian Instrument Web Control Plane (Hardened Perimeter)          │
+│         Pandawa Studio Web Control Plane (Hardened Perimeter)              │
 │  Command Center · Live Monitor (Read-Only) · Team Workspaces · Brain Canvas │
 │  Channels · Brain Files · Skill Hub · Providers · xterm PTY · Cmd+K         │
 │  (Same-Origin CORS · 429 Rate Limit · 1-Time WS Tickets · 0600 Vault)      │
 └────────────────────────────────────┬───────────────────────────────────────┘
                                      ▼
 ┌────────────────────────────────────────────────────────────────────────────┐
-│            Living Brain Vault & Progressive Context Compiler               │
+│             Layered Brain Vault & Progressive Context Compiler             │
 │   [Main Brain] ──▶ [Team Brain] ──▶ [Personal / [[Wikilink]] Graph]        │
 │   Core Auto-Load + Installed SKILL.md Packs + SQLite FTS5 + Semantic RRF   │
 └────────────────────────────────────┬───────────────────────────────────────┘
@@ -75,9 +75,9 @@
 └────────────────────────────────────┬───────────────────────────────────────┘
                                      ▼
 ┌────────────────────────────────────────────────────────────────────────────┐
-│    User Approval Gate & Hybrid TS + Python Body (46 Tools + Live MCP)      │
+│    User Approval Gate & Hybrid TS + Python Body (47 Tools + Live MCP)      │
 │  TS Core: Atomic File Locks · Team Chat · Checkpoints · SSRF Guard · MCP   │
-│  Python Worker: Shared tmux/PTY · Playwright Chromium · PDF / DOCX / XLSX  │
+│  Python Worker: Shared tmux/PTY · Playwright Chromium · PDF/DOCX/XLSX/APK  │
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -176,10 +176,10 @@ pandawa backup kit.json               # Export Team + Brains + Canvas into porta
 npm run build && npm test && npm run test:web
 ```
 
-Runs 28 server unit/E2E tests (auth, SSRF guard, file locks, Smart Triage, targeted conversational audit &amp; revision, OpenAI `/v1/responses`, multi-team workspace isolation, inter-agent collaboration, OS `bwrap` sandbox policy, Workspace Explorer + checkpoints/rollback, Live Monitor, Provider Health/Cost observability, and full omnichannel media in/out) plus 5 Web Control Plane utility tests.
+Runs 30 server unit/E2E tests (auth, SSRF guard, file locks, Smart Triage, targeted conversational audit &amp; revision, OpenAI `/v1/responses`, multi-team workspace isolation, inter-agent collaboration, Linux `bwrap` sandbox policy, Workspace Explorer + streaming upload + checkpoints/rollback, Live Monitor, Provider Health/Cost observability, native APK/APKS/XAPK/AAB inspection, and full omnichannel media in/out) plus 5 Web Control Plane utility tests.
 
 See [SECURITY.md](SECURITY.md) for the full security architecture and production deployment checklist.
 
 ## License
 
-**MIT License** — clean-room codebase. Free to self-host, modify, white-label, and commercialize.
+**MIT License** (clean-room codebase). Free to self-host, modify, white-label, and commercialize.

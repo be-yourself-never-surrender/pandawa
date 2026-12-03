@@ -31,6 +31,7 @@ export interface AgentRunResult {
   durationMs: number;
   stepsUsed?: number;
   usedFallbackProvider?: boolean;
+  failed?: boolean;
 }
 
 function isProviderReady(p: ProviderRecord | null): p is ProviderRecord {
@@ -86,8 +87,51 @@ function resolveRunnableProvider(runtime: CompiledAgentRuntime): {
   return { provider: null, model: runtime.model || "unconfigured", usedFallback: false };
 }
 
-function totalMessageChars(msgs: LLMMessage[]): number {
-  return msgs.reduce((acc, m) => acc + (m.content?.length || 0), 0);
+const MAX_TOOL_OUTPUT_CHARS = 16_000;
+
+export function conversationMessageChars(msgs: LLMMessage[]): number {
+  let total = 0;
+  for (let i = 0; i < msgs.length; i++) {
+    const m = msgs[i];
+    // Exclude static system prompt (index 0) from conversation growth checks so large brains never cause step-by-step compaction loops
+    if (i === 0 && m.role === "system") continue;
+    total += m.content?.length || 0;
+    if (m.tool_calls?.length) {
+      for (const tc of m.tool_calls) {
+        total += (tc.name?.length || 0) + JSON.stringify(tc.arguments || {}).length;
+      }
+    }
+  }
+  return total;
+}
+
+export function capToolOutputForPrompt(raw: string, maxChars = MAX_TOOL_OUTPUT_CHARS): string {
+  const s = String(raw || "");
+  if (s.length <= maxChars) return s;
+  const headLen = Math.floor(maxChars * 0.72);
+  const tailLen = Math.max(500, maxChars - headLen - 160);
+  const omitted = s.length - headLen - tailLen;
+  return `${s.slice(0, headLen)}\n\n... [truncated ${omitted} chars of tool output for context efficiency] ...\n\n${s.slice(-tailLen)}`;
+}
+
+function buildDeterministicToolDigest(
+  toolTrace: Array<{ name: string; args: Record<string, unknown>; result: string }>,
+  reasoning: string,
+  stepsUsed: number
+): string {
+  const parts: string[] = [];
+  if (reasoning.trim()) {
+    parts.push(reasoning.trim().slice(0, 1200));
+  }
+  if (toolTrace.length > 0) {
+    const recent = toolTrace.slice(-6).map((t, idx) => {
+      const argHint = JSON.stringify(t.args || {}).slice(0, 140);
+      const resHint = String(t.result || "").replace(/\s+/g, " ").trim().slice(0, 220);
+      return `${idx + 1}. ${t.name}(${argHint}) -> ${resHint}`;
+    });
+    parts.push(`Executed ${toolTrace.length} tool call(s) in ${stepsUsed} step(s):\n${recent.join("\n")}`);
+  }
+  return parts.join("\n\n") || `Completed ${stepsUsed} step(s).`;
 }
 
 /**
@@ -106,7 +150,7 @@ async function compactMessagesWithLLM(params: {
 }): Promise<LLMMessage[]> {
   const limit = params.charLimit ?? 54_000;
   const { messages } = params;
-  if (totalMessageChars(messages) <= limit || messages.length <= 10) return messages;
+  if (conversationMessageChars(messages) <= limit || messages.length <= 10) return messages;
 
   // Keep messages[0] (system) and messages[1] (initial user prompt or early context)
   const head = messages.slice(0, 2);
@@ -255,6 +299,7 @@ export async function runAgentTurn(params: {
   maxIterations?: number;
   consultDepth?: number;
   extraSystemNote?: string;
+  stepLimitWrapPrompt?: string;
   signal?: AbortSignal;
   onEvent?: (event: Record<string, unknown>) => void;
 }): Promise<AgentRunResult> {
@@ -318,8 +363,8 @@ export async function runAgentTurn(params: {
     },
   ];
 
-  // Compact initial history if already huge
-  if (totalMessageChars(messages) > 54_000) {
+  // Compact initial history only if non-system conversation turns are already huge
+  if (conversationMessageChars(messages) > 54_000) {
     messages = await compactMessagesWithLLM({
       messages,
       provider,
@@ -341,6 +386,7 @@ export async function runAgentTurn(params: {
   let combinedReasoning = "";
   let stepsUsed = 0;
   let lateInboxWakeups = 0;
+  let lastCompactedStep = -10;
 
   try {
     for (let step = 0; step < maxIter; step++) {
@@ -355,8 +401,9 @@ export async function runAgentTurn(params: {
       }
       stepsUsed = step + 1;
 
-      // Dynamic LLM Semantic Compaction during long multi-step executions (35-100 steps)
-      if (step >= 3 && totalMessageChars(messages) > 58_000) {
+      // Dynamic LLM Semantic Compaction during long multi-step executions (non-system turns only, with cooldown)
+      if (step >= 4 && step - lastCompactedStep >= 4 && conversationMessageChars(messages) > 58_000) {
+        const beforeLen = messages.length;
         messages = await compactMessagesWithLLM({
           messages,
           provider,
@@ -365,6 +412,9 @@ export async function runAgentTurn(params: {
           onEvent: params.onEvent,
           agentName: runtime.agent.name,
         });
+        if (messages.length < beforeLen) {
+          lastCompactedStep = step;
+        }
       }
 
       let res;
@@ -482,7 +532,38 @@ export async function runAgentTurn(params: {
             continue;
           }
         }
-        finalContent = res.content;
+        if (res.content.trim()) {
+          finalContent = res.content;
+        } else if (toolTrace.length > 0 || combinedReasoning.trim()) {
+          // Guard against reasoning/tool models terminating with empty final text after real tool work
+          try {
+            const emptyWrap = await callLLM({
+              provider,
+              model,
+              messages: [
+                ...messages,
+                {
+                  role: "user",
+                  content:
+                    params.stepLimitWrapPrompt ||
+                    "You finished your tool calls without writing a final report. Reply concisely with what you actually executed, exact file paths created/verified, and concrete results.",
+                },
+              ],
+              tools: [],
+              temperature: runtime.agent.temperature,
+              maxTokens: runtime.agent.max_tokens,
+              signal: params.signal,
+            });
+            totalPromptTokens += emptyWrap.promptTokens;
+            totalCompletionTokens += emptyWrap.completionTokens;
+            finalContent =
+              emptyWrap.content.trim() || buildDeterministicToolDigest(toolTrace, combinedReasoning, stepsUsed);
+          } catch {
+            finalContent = buildDeterministicToolDigest(toolTrace, combinedReasoning, stepsUsed);
+          }
+        } else {
+          finalContent = res.content;
+        }
         break;
       }
 
@@ -549,7 +630,7 @@ export async function runAgentTurn(params: {
           role: "tool",
           name: tc.name,
           tool_call_id: tc.id,
-          content: toolOutput,
+          content: capToolOutputForPrompt(toolOutput),
         });
       }
 
@@ -588,7 +669,8 @@ export async function runAgentTurn(params: {
               {
                 role: "user",
                 content:
-                  "Max tool step limit reached. Summarize what you executed and observed concisely without calling additional tools.",
+                  params.stepLimitWrapPrompt ||
+                  "Max tool step limit reached. Stop calling tools and summarize what you actually executed, file paths written, and concrete observed outputs concisely in the same language as the user.",
               },
             ],
             tools: [],
@@ -598,9 +680,12 @@ export async function runAgentTurn(params: {
           });
           totalPromptTokens += wrapRes.promptTokens;
           totalCompletionTokens += wrapRes.completionTokens;
-          finalContent = wrapRes.content || res.content || `Completed ${stepsUsed} autonomous tool execution steps.`;
+          finalContent =
+            wrapRes.content.trim() ||
+            res.content.trim() ||
+            buildDeterministicToolDigest(toolTrace, combinedReasoning, stepsUsed);
         } catch {
-          finalContent = res.content || `Completed ${stepsUsed} autonomous tool execution steps.`;
+          finalContent = res.content.trim() || buildDeterministicToolDigest(toolTrace, combinedReasoning, stepsUsed);
         }
       }
     }

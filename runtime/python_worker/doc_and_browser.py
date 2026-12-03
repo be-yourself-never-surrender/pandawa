@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Pandawa Studio v7.0 - Hybrid Python Worker (Documents, Android Packages + Playwright Browser)
+Pandawa Studio v0.1 - Hybrid Python Worker (Documents, Android Packages + Playwright Browser)
 Runs on-demand so idle VPS memory stays minimal while giving Pandawa Studio agents
 full Python ecosystem power (PDF/DOCX/XLSX/APK/APKS parsing + interactive Playwright browser).
 """

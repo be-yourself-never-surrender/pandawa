@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/be-yourself-never-surrender/pandawa/releases"><img src="https://img.shields.io/badge/Version-7.0.0-e5a00d?style=for-the-badge" alt="Version 7.0.0"></a>
+  <a href="https://github.com/be-yourself-never-surrender/pandawa/releases"><img src="https://img.shields.io/badge/Version-0.1.0-e5a00d?style=for-the-badge" alt="Version 0.1.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-10b981?style=for-the-badge" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/Runtime-Node.js%2022.5%2B%20%2F%2024%20%2B%20Python%203-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node 24 + Python">
   <img src="https://img.shields.io/badge/Channels-WhatsApp%20%7C%20Telegram%20%7C%20Discord-06b6d4?style=for-the-badge" alt="Omnichannel">
@@ -176,7 +176,7 @@ pandawa backup kit.json               # Export Team + Brains + Canvas into porta
 npm run build && npm test && npm run test:web
 ```
 
-Runs 30 server unit/E2E tests (auth, SSRF guard, file locks, Smart Triage, targeted conversational audit &amp; revision, OpenAI `/v1/responses`, multi-team workspace isolation, inter-agent collaboration, Linux `bwrap` sandbox policy, Workspace Explorer + streaming upload + checkpoints/rollback, Live Monitor, Provider Health/Cost observability, native APK/APKS/XAPK/AAB inspection, and full omnichannel media in/out) plus 5 Web Control Plane utility tests.
+Runs 32 server unit/E2E tests (auth, SSRF guard, file locks, Smart Triage & JSON recovery, targeted conversational audit &amp; revision, OpenAI `/v1/responses`, multi-team workspace isolation, inter-agent collaboration, Linux `bwrap` sandbox policy, Workspace Explorer + streaming upload + checkpoints/rollback, Live Monitor, Provider Health/Cost observability, native APK/APKS/XAPK/AAB inspection, progressive brain index cap, Cloudflare 520/524 retry &amp; outage short-circuit, and full omnichannel media in/out) plus 5 Web Control Plane utility tests.
 
 See [SECURITY.md](SECURITY.md) for the full security architecture and production deployment checklist.
 

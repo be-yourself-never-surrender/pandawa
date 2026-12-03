@@ -78,6 +78,72 @@ function parseJson<T>(raw: string, fallback: T): T {
   }
 }
 
+export function formatProgressiveIndexBlock(
+  indexedFiles: Array<{ path: string; title: string; summary: string; links: string[] }>,
+  heading: string,
+  options?: { maxDirectEntries?: number; maxChars?: number }
+): string {
+  if (!indexedFiles || indexedFiles.length === 0) return "";
+  const maxDirectEntries = options?.maxDirectEntries ?? 30;
+  const maxChars = options?.maxChars ?? 6_000;
+
+  // Prioritize shallower & entry-point files (docs, guides, SKILL.md, root notes)
+  const prioritized = [...indexedFiles].sort((a, b) => {
+    const depthA = a.path.split("/").length;
+    const depthB = b.path.split("/").length;
+    const entryA = /(?:readme|guide|index|flowmap|agents|soul|skill)\.md$/i.test(a.path) ? 0 : 1;
+    const entryB = /(?:readme|guide|index|flowmap|agents|soul|skill)\.md$/i.test(b.path) ? 0 : 1;
+    if (depthA !== depthB) return depthA - depthB;
+    if (entryA !== entryB) return entryA - entryB;
+    return a.path.localeCompare(b.path);
+  });
+
+  const parts: string[] = [`\n\n### ${heading}`];
+  let budget = maxChars;
+
+  // For large vaults (> maxDirectEntries files), emit a compact directory map first so the full taxonomy stays visible
+  if (indexedFiles.length > maxDirectEntries) {
+    const dirCounts = new Map<string, number>();
+    for (const item of indexedFiles) {
+      const segs = item.path.split("/");
+      const folderKey = segs.length <= 2 ? segs[0] : segs.slice(0, Math.min(segs.length - 1, 5)).join("/");
+      dirCounts.set(folderKey, (dirCounts.get(folderKey) || 0) + 1);
+    }
+    const dirLines = Array.from(dirCounts.entries())
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 24)
+      .map(([dir, count]) => `- \`${dir}/\` (${count} files)`);
+    const dirBlock = `Directory overview (${indexedFiles.length} total indexed files — use \`brain_search\`, \`brain_semantic_search\`, or \`brain_list\` to explore any folder):\n${dirLines.join("\n")}\n\nKey entry points:`;
+    parts.push(dirBlock);
+    budget -= dirBlock.length;
+  }
+
+  const lines: string[] = [];
+  let shown = 0;
+  const entryCap = indexedFiles.length > maxDirectEntries ? Math.min(22, maxDirectEntries) : maxDirectEntries;
+
+  for (const i of prioritized) {
+    if (shown >= entryCap || budget <= 180) break;
+    const summaryText = (i.summary || "(note)").slice(0, 120);
+    const linkText =
+      i.links.length > 0 ? ` [links: ${i.links.slice(0, 4).map((l) => `[[${l}]]`).join(", ")}]` : "";
+    const line = `- \`${i.path}\` — **${i.title.slice(0, 80)}**: ${summaryText}${linkText}`;
+    if (line.length + 1 > budget) break;
+    lines.push(line);
+    budget -= line.length + 1;
+    shown++;
+  }
+
+  if (lines.length > 0) parts.push(lines.join("\n"));
+  const omitted = indexedFiles.length - shown;
+  if (omitted > 0) {
+    parts.push(
+      `_(+${omitted} additional files indexed in FTS5 & semantic search — call \`brain_search\`, \`brain_semantic_search\`, \`brain_list\`, or \`brain_read\` on demand.)_`
+    );
+  }
+  return parts.join("\n");
+}
+
 export function compileAgentRuntime(agentId: string, teamId?: string, sessionId?: string): CompiledAgentRuntime {
   const db = getDb();
   const agent = db.prepare("SELECT * FROM agents WHERE id = ?").get(agentId) as AgentRecord | undefined;
@@ -347,18 +413,10 @@ export function compileAgentRuntime(agentId: string, teamId?: string, sessionId?
       const body = prog.coreFiles
         .map((f) => `### File: ${f.path}${f.viaLink ? " (linked via [[wikilink]])" : ""}\n${f.content}`)
         .join("\n\n");
-      const indexBlock =
-        prog.indexedFiles.length > 0
-          ? `\n\n### On-Demand Brain Knowledge & Skills (use \`brain_read\` to open full file)\n` +
-            prog.indexedFiles
-              .map(
-                (i) =>
-                  `- \`${i.path}\` — **${i.title}**: ${i.summary || "(note)"}${
-                    i.links.length ? ` [links: ${i.links.map((l) => `[[${l}]]`).join(", ")}]` : ""
-                  }`
-              )
-              .join("\n")
-          : "";
+      const indexBlock = formatProgressiveIndexBlock(
+        prog.indexedFiles,
+        "On-Demand Brain Knowledge & Skills (use `brain_read` to open full file)"
+      );
       mbBlocks.push(`## Main Brain: ${mb.name} (${mb.folder_path}, access: ${mb.permission})\n${body}${indexBlock}`);
     }
     promptSections.push(`# LAYER 1 — MAIN BRAIN (GLOBAL KNOWLEDGE & DHARMA)\n${mbBlocks.join("\n\n")}`);
@@ -376,18 +434,10 @@ export function compileAgentRuntime(agentId: string, teamId?: string, sessionId?
       const body = prog.coreFiles
         .map((f) => `### File: ${f.path}${f.viaLink ? " (linked via [[wikilink]])" : ""}\n${f.content}`)
         .join("\n\n");
-      const indexBlock =
-        prog.indexedFiles.length > 0
-          ? `\n\n### Team Skills & Reference Notes (open on-demand with \`brain_read\`)\n` +
-            prog.indexedFiles
-              .map(
-                (i) =>
-                  `- \`${i.path}\` — **${i.title}**: ${i.summary || "(note)"}${
-                    i.links.length ? ` [links: ${i.links.map((l) => `[[${l}]]`).join(", ")}]` : ""
-                  }`
-              )
-              .join("\n")
-          : "";
+      const indexBlock = formatProgressiveIndexBlock(
+        prog.indexedFiles,
+        "Team Skills & Reference Notes (open on-demand with `brain_read`)"
+      );
       tbBlocks.push(`## Team Brain: ${tb.name} (${tb.folder_path}, access: ${tb.permission})\n${body}${indexBlock}`);
     }
     promptSections.push(`# LAYER 2 — TEAM / GROUP BRAIN (SHARED TEAM CONTEXT)\n${tbBlocks.join("\n\n")}`);

@@ -1388,7 +1388,7 @@ const TOOLS: PandawaTool[] = [
         method: String(args.method || "GET"),
         signal: ctx.signal || AbortSignal.timeout(20_000),
         headers: {
-          "User-Agent": "Pandawa-Studio/7.0",
+          "User-Agent": "Pandawa-Studio/0.1",
           ...(args.body ? { "Content-Type": "application/json" } : {}),
         },
         body: args.body ? String(args.body) : undefined,
@@ -1531,7 +1531,7 @@ const TOOLS: PandawaTool[] = [
       const url = String(args.url || "").trim();
       await assertSafeOutboundUrl(url);
       const resp = await fetch(url, {
-        headers: { "User-Agent": "Mozilla/5.0 PandawaBrowser/7.0" },
+        headers: { "User-Agent": "Mozilla/5.0 PandawaBrowser/0.1" },
         signal: ctx.signal || AbortSignal.timeout(20_000),
       });
       const html = await resp.text();

@@ -86,7 +86,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </span>
         </button>
         <span className="text-[10px] font-mono text-zinc-500 px-1.5 py-0.5 rounded bg-white/[0.04] border border-white/[0.06]">
-          v7.0
+          v0.1.0
         </span>
       </div>
 

@@ -1,6 +1,6 @@
 {
   "name": "pandawa",
-  "version": "7.0.0",
+  "version": "0.1.0",
   "description": "Pandawa Studio - Hardened Hybrid TypeScript + Python Multi-Agent Platform with Visual [[Wikilink]] Brains, xterm.js PTY Terminals, Programmatic Execute & Verify & Multi-AI Routing",
   "private": false,
   "type": "module",

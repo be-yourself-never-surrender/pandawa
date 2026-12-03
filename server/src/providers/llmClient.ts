@@ -93,10 +93,66 @@ async function* iterateSseData(body: ReadableStream<Uint8Array>): AsyncGenerator
   }
 }
 
-function isRetryableError(err: unknown): boolean {
+export function sanitizeProviderErrorBody(rawText: string, status?: number): string {
+  const text = String(rawText || "").trim();
+  if (!text) return status ? `HTTP ${status} (empty body)` : "empty error response";
+
+  // Strip raw HTML error pages (e.g. Cloudflare 520/524/502 HTML boilerplate)
+  if (/<!doctype\s+html|<html[\s>]|<head[\s>]/i.test(text)) {
+    const titleMatch = text.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    const title = titleMatch ? titleMatch[1].replace(/\s+/g, " ").trim() : "";
+    const h1Match = text.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+    const h1 = h1Match ? h1Match[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : "";
+    const summary = title || h1 || `Upstream HTML gateway error${status ? ` (${status})` : ""}`;
+    return summary.slice(0, 220);
+  }
+
+  // Extract concise message from structured JSON API errors
+  if (text.startsWith("{")) {
+    try {
+      const parsed = JSON.parse(text) as {
+        error?: { message?: string; code?: string; type?: string } | string;
+        message?: string;
+        detail?: string;
+      };
+      if (parsed && typeof parsed === "object") {
+        if (typeof parsed.error === "string" && parsed.error.trim()) {
+          return parsed.error.trim().slice(0, 260);
+        }
+        if (parsed.error && typeof parsed.error === "object") {
+          const code = parsed.error.code || parsed.error.type || "";
+          const msg = parsed.error.message || "";
+          const joined = [code, msg].filter(Boolean).join(": ").trim();
+          if (joined) return joined.slice(0, 260);
+        }
+        const top = parsed.message || parsed.detail || "";
+        if (top.trim()) return top.trim().slice(0, 260);
+      }
+    } catch {
+      // fall through to plain text cleanup
+    }
+  }
+
+  return text.replace(/\s+/g, " ").slice(0, 260);
+}
+
+export function isRetryableProviderError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
-  if (/aborted|abort/i.test(msg)) return false;
-  return /\((429|500|502|503|504|529)\)|fetch failed|ECONNRESET|ETIMEDOUT|socket hang up/i.test(msg);
+  // Respect explicit user cancellation, but allow retrying per-request socket timeouts
+  if (/Mission (stopped|aborted) by user/i.test(msg)) return false;
+  if (/aborted/i.test(msg) && !/timeout|timed out/i.test(msg)) return false;
+  return /\((408|429|500|502|503|504|520|521|522|523|524|529)\)|upstream_unavailable|capacity_exhausted|overloaded|rate_limit|terminated|fetch failed|network error|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EPIPE|UND_ERR_|socket hang up|TimeoutError|timed out/i.test(
+    msg
+  );
+}
+
+function buildRequestSignal(signal?: AbortSignal, timeoutMs = 150_000): AbortSignal {
+  const timeoutSig = AbortSignal.timeout(timeoutMs);
+  if (!signal) return timeoutSig;
+  if (typeof AbortSignal.any === "function") {
+    return AbortSignal.any([signal, timeoutSig]);
+  }
+  return signal;
 }
 
 async function sleepAbortable(ms: number, signal?: AbortSignal): Promise<void> {
@@ -142,7 +198,7 @@ export async function callLLM(params: {
   const kind = (provider.kind || "openai").toLowerCase();
   const customHeaders = parseCustomHeaders(provider.headers_json);
 
-  const maxAttempts = 3;
+  const maxAttempts = 4;
   let lastErr: unknown;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -161,10 +217,12 @@ export async function callLLM(params: {
       return await callOpenAICompat({ provider, apiKey, model, messages, tools, temperature, maxTokens, customHeaders, started, onToken, signal });
     } catch (err) {
       lastErr = err;
-      if (signal?.aborted || attempt === maxAttempts || !isRetryableError(err)) {
+      if (signal?.aborted || attempt === maxAttempts || !isRetryableProviderError(err)) {
         throw err;
       }
-      await sleepAbortable(1200 * attempt, signal);
+      const baseDelay = attempt === 1 ? 1400 : attempt === 2 ? 3200 : 6500;
+      const jitter = Math.floor(Math.random() * 600);
+      await sleepAbortable(baseDelay + jitter, signal);
     }
   }
   throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
@@ -241,7 +299,7 @@ async function callOpenAICompat(args: {
     method: "POST",
     headers,
     body: JSON.stringify(body),
-    signal: signal || AbortSignal.timeout(120_000),
+    signal: buildRequestSignal(signal, 150_000),
   }).catch((err) => {
     const msg = err instanceof Error ? err.message : String(err);
     throw new Error(`OpenAI-compat network error [${provider.name} | ${model}]: ${msg}`);
@@ -249,7 +307,9 @@ async function callOpenAICompat(args: {
 
   if (!resp.ok) {
     const errText = await resp.text();
-    throw new Error(`OpenAI-compat API error (${resp.status}) [${provider.name} | ${model}]: ${errText.slice(0, 500)}`);
+    throw new Error(
+      `OpenAI-compat API error (${resp.status}) [${provider.name} | ${model}]: ${sanitizeProviderErrorBody(errText, resp.status)}`
+    );
   }
 
   const contentType = resp.headers.get("content-type") || "";
@@ -465,7 +525,7 @@ async function callOpenAIResponses(args: {
     method: "POST",
     headers,
     body: JSON.stringify(body),
-    signal: signal || AbortSignal.timeout(120_000),
+    signal: buildRequestSignal(signal, 150_000),
   }).catch((err) => {
     const msg = err instanceof Error ? err.message : String(err);
     throw new Error(`Responses API network error [${provider.name} | ${model}]: ${msg}`);
@@ -473,7 +533,9 @@ async function callOpenAIResponses(args: {
 
   if (!resp.ok) {
     const errText = await resp.text();
-    throw new Error(`Responses API error (${resp.status}) [${provider.name} | ${model}]: ${errText.slice(0, 500)}`);
+    throw new Error(
+      `Responses API error (${resp.status}) [${provider.name} | ${model}]: ${sanitizeProviderErrorBody(errText, resp.status)}`
+    );
   }
 
   const contentType = resp.headers.get("content-type") || "";
@@ -775,7 +837,7 @@ async function callAnthropic(args: {
       ...customHeaders,
     },
     body: JSON.stringify(body),
-    signal: signal || AbortSignal.timeout(120_000),
+    signal: buildRequestSignal(signal, 150_000),
   }).catch((err) => {
     const msg = err instanceof Error ? err.message : String(err);
     throw new Error(`Anthropic network error [${provider.name} | ${model}]: ${msg}`);
@@ -783,7 +845,9 @@ async function callAnthropic(args: {
 
   if (!resp.ok) {
     const errText = await resp.text();
-    throw new Error(`Anthropic API error (${resp.status}) [${provider.name} | ${model}]: ${errText.slice(0, 500)}`);
+    throw new Error(
+      `Anthropic API error (${resp.status}) [${provider.name} | ${model}]: ${sanitizeProviderErrorBody(errText, resp.status)}`
+    );
   }
 
   const contentType = resp.headers.get("content-type") || "";
@@ -978,7 +1042,7 @@ async function callGemini(args: {
     method: "POST",
     headers,
     body: JSON.stringify(body),
-    signal: signal || AbortSignal.timeout(120_000),
+    signal: buildRequestSignal(signal, 150_000),
   }).catch((err) => {
     const msg = err instanceof Error ? err.message : String(err);
     throw new Error(`Gemini network error [${provider.name} | ${model}]: ${msg}`);
@@ -986,7 +1050,9 @@ async function callGemini(args: {
 
   if (!resp.ok) {
     const errText = await resp.text();
-    throw new Error(`Gemini API error (${resp.status}) [${provider.name} | ${model}]: ${errText.slice(0, 500)}`);
+    throw new Error(
+      `Gemini API error (${resp.status}) [${provider.name} | ${model}]: ${sanitizeProviderErrorBody(errText, resp.status)}`
+    );
   }
 
   let content = "";

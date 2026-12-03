@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Pandawa Studio v7.0 - Real-Time Interactive PTY Bridge (Python stdlib + tmux)
+Pandawa Studio v0.1 - Real-Time Interactive PTY Bridge (Python stdlib + tmux)
 Bridges an attached tmux session over stdin/stdout JSON frames (base64 payload)
 so Node.js WebSocket + xterm.js get true 60fps ANSI interactive terminal I/O
 without any C++ native addon compilation.

@@ -29,7 +29,7 @@ import {
   isImageMimeOrExt,
   saveInboundChannelMedia,
 } from "./channelMedia.js";
-import type { LLMImageAttachment, LLMMessage } from "../providers/llmClient.js";
+import { sanitizeProviderErrorBody, type LLMImageAttachment, type LLMMessage } from "../providers/llmClient.js";
 
 export interface ChannelRow {
   id: string;
@@ -419,14 +419,29 @@ export async function handleChannelControlCommand(params: {
   }
 
   if (cmd === "/status") {
+    const db = getDb();
     const chatPending = listPendingApprovals({ channelId: params.ch.id, chatId: params.chatKey });
     const allPending = listPendingApprovals();
     const tRes = await listTerminals(activeSessionId ? { sessionId: activeSessionId } : undefined);
     const modeNow = getApprovalMode(activeSessionId);
+    let activeTaskLine = "";
+    if (activeSessionId) {
+      try {
+        const runningTasks = db
+          .prepare("SELECT owner_agent, title FROM team_tasks WHERE session_id = ? AND status = 'in_progress' ORDER BY updated_at DESC LIMIT 6")
+          .all(activeSessionId) as Array<{ owner_agent: string; title: string }>;
+        if (runningTasks.length > 0) {
+          const owners = Array.from(new Set(runningTasks.map((t) => t.owner_agent).filter(Boolean)));
+          activeTaskLine = `\n- Working Agents (${runningTasks.length} task): ${owners.join(", ")}`;
+        }
+      } catch {
+        // non-fatal
+      }
+    }
     await params.replyFn(
       `Pandawa Studio v${PANDAWA_VERSION} Status\n` +
         `${buildRouteLines(params.ch, route)}\n` +
-        `- Active Mission: ${activeSessionId ? `RUNNING (${activeSessionId})` : "idle"}\n` +
+        `- Active Mission: ${activeSessionId ? `RUNNING (${activeSessionId})` : "idle"}${activeTaskLine}\n` +
         `- Approval Mode: ${modeNow}\n` +
         `- Pending Approvals (this chat / total): ${chatPending.length} / ${allPending.length}\n` +
         `- Active Terminals: ${tRes.sessions.length}\n` +
@@ -564,8 +579,9 @@ export async function executeChannelMission(params: {
 
     await params.replyFn(formattedReply);
   } catch (err) {
-    const errMsg = err instanceof Error ? err.message : String(err);
-    await params.replyFn(`Pandawa error: ${errMsg}`);
+    const rawMsg = err instanceof Error ? err.message : String(err);
+    const cleanMsg = sanitizeProviderErrorBody(rawMsg);
+    await params.replyFn(`Pandawa error: ${cleanMsg}`);
   } finally {
     clearMissionController(sessionId, controller);
     if (params.activeSessions.get(mapKey) === sessionId) {

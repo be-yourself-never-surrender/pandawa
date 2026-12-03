@@ -2,7 +2,7 @@ import path from "node:path";
 import fs from "node:fs";
 import crypto from "node:crypto";
 
-export const PANDAWA_VERSION = "7.0.0";
+export const PANDAWA_VERSION = "0.1.0";
 
 export const ROOT_DIR = process.env.PANDAWA_ROOT || process.cwd();
 export const DATA_DIR = process.env.PANDAWA_DATA_DIR || path.join(ROOT_DIR, "data");

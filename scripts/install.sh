@@ -49,7 +49,7 @@ if [ -w /usr/local/bin ]; then
 fi
 
 echo ""
-echo "  ✅ Pandawa Studio v7.0 installed successfully!"
+echo "  ✅ Pandawa Studio v0.1.0 installed successfully!"
 echo ""
 echo "  Start Web Studio : cd $INSTALL_DIR && PANDAWA_PORT=$PORT npm start"
 echo "  Open Browser     : http://127.0.0.1:$PORT (initial random password printed on first boot & saved in data/.initial_password)"

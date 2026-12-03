@@ -2,9 +2,9 @@
 
 ## Supported Versions
 
-Security fixes are applied to the latest `7.x` release on `main`.
+Security fixes are applied to the latest `0.1.x` release on `main`.
 
-## Built-In Security Controls (v7.0+)
+## Built-In Security Controls (v0.1+)
 
 Pandawa Studio is designed for **self-hosted freedom** (zero hidden content censorship) while enforcing strong perimeter and credential hygiene by default:
 

@@ -1,6 +1,6 @@
 import { WORKSPACE_DIR, generateId, resolveTeamWorkspaceDir } from "../config.js";
 import { getDb } from "../db/database.js";
-import type { LLMImageAttachment, LLMMessage } from "../providers/llmClient.js";
+import { sanitizeProviderErrorBody, type LLMImageAttachment, type LLMMessage } from "../providers/llmClient.js";
 import { getTeamMembers, type AgentRecord } from "./contextCompiler.js";
 import { runAgentTurn, type AgentRunResult } from "./agentRunner.js";
 import { toolRequiresApproval, requestApproval } from "./approvalManager.js";
@@ -457,7 +457,8 @@ function isFatalMissionError(err: unknown, signal?: AbortSignal): boolean {
 }
 
 function makeFallbackAgentResult(agent: AgentRecord, phaseLabel: string, err: unknown): AgentRunResult {
-  const errMsg = err instanceof Error ? err.message : String(err);
+  const rawErr = err instanceof Error ? err.message : String(err);
+  const errMsg = sanitizeProviderErrorBody(rawErr);
   return {
     agentId: agent.id,
     agentName: agent.name,
@@ -470,6 +471,7 @@ function makeFallbackAgentResult(agent: AgentRecord, phaseLabel: string, err: un
     promptTokens: 0,
     completionTokens: 0,
     durationMs: 0,
+    failed: true,
   };
 }
 
@@ -480,31 +482,53 @@ function makeFallbackSynthesis(
   err: unknown,
   checks?: VerificationCheckResult[]
 ): AgentRunResult {
-  const errMsg = err instanceof Error ? err.message : String(err);
-  const excerpts = contributions
+  const rawErr = err instanceof Error ? err.message : String(err);
+  const cleanErr = sanitizeProviderErrorBody(rawErr);
+  const successful = contributions.filter((c) => !c.failed && c.content.trim().length > 0);
+  const failedRuns = contributions.filter((c) => c.failed);
+  const excerpts = successful
     .slice(-4)
-    .map((c) => `- **${c.agentName}**: ${c.content.slice(0, 500)}`);
+    .map((c) => `- ${c.agentName}: ${c.content.replace(/\s+/g, " ").trim().slice(0, 420)}`);
   const checkSummary =
     checks && checks.length > 0
       ? `\n\nVerification checks:\n${checks
           .map((c) => `- ${c.title}: ${c.passed ? "PASS (exit 0)" : `FAIL (exit ${c.exitCode})`}`)
           .join("\n")}`
       : "";
+
+  const lines: string[] = [];
+  if (successful.length === 0 && failedRuns.length > 0) {
+    lines.push(
+      `Provider AI sedang bermasalah saat menjalankan misi (${teamName}). Semua agen gagal terhubung ke upstream AI.`
+    );
+    lines.push(`Detail singkat: ${cleanErr}`);
+    lines.push(
+      `Langkah yang disarankan: tunggu beberapa saat lalu coba kirim ulang, atau cek status/ganti model di AI Providers.`
+    );
+  } else {
+    lines.push(
+      `Ringkasan otomatis ${teamName} (tahap final ${sender.name} terkendala provider AI: ${cleanErr}):`
+    );
+    if (excerpts.length > 0) {
+      lines.push(`\nHasil agen yang sempat selesai:\n${excerpts.join("\n")}`);
+    } else {
+      lines.push(`\nBelum ada output agen yang selesai sebelum error terjadi.`);
+    }
+  }
+
   return {
     agentId: sender.id,
     agentName: sender.name,
     avatar: sender.avatar,
     model: sender.model,
     providerName: "Error",
-    content:
-      `[${teamName} synthesis fallback — ${sender.name} encountered an error: ${errMsg}]\n\n` +
-      (excerpts.length > 0 ? `Recent agent outputs:\n${excerpts.join("\n")}` : "No prior agent outputs recorded.") +
-      checkSummary,
+    content: `${lines.join("\n")}${checkSummary}`,
     reasoning: "",
     toolTrace: [],
     promptTokens: 0,
     completionTokens: 0,
     durationMs: 0,
+    failed: true,
   };
 }
 
@@ -819,6 +843,18 @@ export async function runTeamMission(params: {
         detail: `${lead.avatar} ${lead.name} triaging request (direct answer vs selective delegation)...`,
       });
 
+      const triageWrapPrompt =
+        `Max triage tool step limit reached. STOP calling tools immediately and output ONE valid Smart Triage JSON object ONLY.\n` +
+        `Choose either:\n` +
+        `1. {"action":"direct_reply","reason":"short reason","reply":"your complete final response to the user in the user's language"}\n` +
+        `2. {"action":"delegate","needsReview":true,"reason":"short reason","tasks":[{"title":"...","owner":"<exact specialist name from Available Specialists>","files":["path/a"],"verifyCmd":"optional command","instructions":"exact actionable steps"}]}\n` +
+        `Do NOT output plain prose without the JSON object.`;
+
+      const reviewerRuleNote =
+        builders.length > 0
+          ? `\nIMPORTANT ROLE SEPARATION: ${reviewer.name} runs AUTOMATICALLY in Phase 3 Verification Gate whenever "needsReview": true. Do NOT also assign a Phase 2 build task to ${reviewer.name} when "needsReview": true (only assign ${reviewer.name} directly for standalone reporting/review tasks with "needsReview": false).`
+          : "";
+
       let planRes: AgentRunResult;
       let planError = "";
       try {
@@ -830,22 +866,24 @@ export async function runTeamMission(params: {
           chatId: params.chatId,
           images: params.images,
           history: params.history,
-          maxIterations: 8,
+          maxIterations: 6,
+          stepLimitWrapPrompt: triageWrapPrompt,
           signal: params.signal,
           prompt:
             `User Mission (EXECUTE & SMART TRIAGE MODE):\n${params.userPrompt}\n\n` +
             `Available Specialists:\n` +
             selectableRoster.map((m) => `- **${m.name}** (${m.title} | purpose: ${m.purpose})`).join("\n") +
-            `\nReviewer/QA: **${reviewer.name}** (${reviewer.title})\n\n` +
+            `\nReviewer/QA: **${reviewer.name}** (${reviewer.title})${reviewerRuleNote}\n\n` +
             `First, triage this request using Smart Triage.\n` +
-            `INTERNAL MACHINE ENVELOPE RULE (CRITICAL): This triage output is parsed by the engine and is NOT shown raw to the user. Even if user memory/preferences ask for plain text or no markdown/backticks in user chat, you MUST ALWAYS end this turn with ONE valid JSON object (fenced or bare raw JSON) and apply plain-text style ONLY inside "reply" or the final synthesis.\n\n` +
+            `SPEED RULE: Keep triage fast (0-3 quick read/list checks max). Do NOT execute full investigations, recon, or coding yourself during triage — delegate concrete work to the exact specialist(s) who own that domain.\n` +
+            `INTERNAL MACHINE ENVELOPE RULE (CRITICAL): This triage output is parsed by the engine and is NOT shown raw to the user. Even if user memory/preferences ask for plain text or no markdown/backticks in user chat, you MUST ALWAYS end this turn with ONE valid JSON object (fenced or bare raw JSON) and apply plain-text style & user-language matching ONLY inside "reply" or the final synthesis.\n\n` +
             `1. Direct Reply: If this is a casual greeting, simple chat, quick explanation, or direct question you can answer immediately WITHOUT waking specialists or running execution tools, output:\n` +
-            `{"action":"direct_reply","reason":"short reason","reply":"your complete final response to the user"}\n` +
+            `{"action":"direct_reply","reason":"short reason","reply":"your complete final response to the user in the user's language"}\n` +
             `2. Selective Delegation: If real work, code/terminal execution, investigation, or specialist expertise is needed, delegate ONLY to the exact specialist(s) required (never wake unrelated teammates). Set "needsReview": false for lightweight non-code lookups/summaries that need no QA audit, or "needsReview": true when builds, edits, commands, or security checks must be verified:\n` +
             `{"action":"delegate","needsReview":true,"reason":"short reason","tasks":[{"title":"...", "owner":"<exact specialist name>", "files":["path/a"], "verifyCmd":"command to verify (optional)", "instructions":"exact actionable steps"}]}\n` +
             `END your response with ONE valid JSON object (1 to ${Math.min(5, selectableRoster.length + 1)} tasks if delegating).`,
           extraSystemNote:
-            `You are the Lead Architect & Smart Triage Commander for ${team.name}. Output a valid internal JSON routing envelope (bare JSON or fenced json block) regardless of user chat formatting preferences; apply user formatting preferences only inside direct_reply.reply or final synthesis.`,
+            `You are the Lead Architect & Smart Triage Commander for ${team.name}. Output a valid internal JSON routing envelope (bare JSON or fenced json block) regardless of user chat formatting preferences; apply user formatting & language preferences only inside direct_reply.reply or final synthesis.`,
           onEvent: params.onEvent,
         });
       } catch (err) {
@@ -854,9 +892,45 @@ export async function runTeamMission(params: {
         planRes = makeFallbackAgentResult(lead, "Execution Plan", err);
       }
 
-      const triagePlan: LeadTriagePlan = planError
+      let triagePlan: LeadTriagePlan = planError
         ? { action: "delegate", needsReview: true, tasks: [] }
         : parseLeadTriagePlan(planRes.content, selectableRoster);
+
+      // Recovery pass: if Lead wrote prose without a JSON triage envelope, convert it in 1 fast toolless turn instead of blind fallback delegation
+      if (!planError && triagePlan.action === "delegate" && triagePlan.tasks.length === 0 && planRes.content.trim()) {
+        try {
+          const recoverRes = await runAgentTurn({
+            agentId: lead.id,
+            teamId: team.id,
+            sessionId: params.sessionId,
+            maxIterations: 1,
+            signal: params.signal,
+            prompt:
+              `Your previous triage turn did not include a parseable JSON routing envelope.\n` +
+              `User Mission:\n${params.userPrompt}\n\n` +
+              `Your previous notes:\n${planRes.content.slice(0, 2200)}\n\n` +
+              `Available Specialists:\n` +
+              selectableRoster.map((m) => `- ${m.name} (${m.title})`).join("\n") +
+              `\n\nOutput ONLY ONE valid JSON object (no tools, no prose before/after): either\n` +
+              `{"action":"direct_reply","reason":"...","reply":"complete answer in the user's language"}\n` +
+              `OR\n` +
+              `{"action":"delegate","needsReview":true,"reason":"...","tasks":[{"title":"...","owner":"<exact specialist name>","instructions":"exact actionable steps"}]}`,
+            extraSystemNote: "Convert the triage decision into strict valid JSON only. Do not call any tools.",
+          });
+          const recovered = parseLeadTriagePlan(recoverRes.content, selectableRoster);
+          if (recovered.action === "direct_reply" || recovered.tasks.length > 0) {
+            triagePlan = recovered;
+            planRes = {
+              ...planRes,
+              content: `${planRes.content}\n\n${recoverRes.content}`,
+              promptTokens: planRes.promptTokens + recoverRes.promptTokens,
+              completionTokens: planRes.completionTokens + recoverRes.completionTokens,
+            };
+          }
+        } catch {
+          // non-fatal; fall back cleanly below
+        }
+      }
 
       if (!planError && triagePlan.action === "direct_reply" && triagePlan.reply) {
         const directTriage: LeadTriageSummary = {
@@ -1000,7 +1074,8 @@ export async function runTeamMission(params: {
       });
 
       const hasVerifyCmds = taskRecords.some((tr) => Boolean(tr.task.verifyCmd?.trim()));
-      const shouldRunReview = triagePlan.needsReview || hasVerifyCmds;
+      const soleWorkerIsReviewer = tasksByAgent.size === 1 && tasksByAgent.has(reviewer.id);
+      const shouldRunReview = (triagePlan.needsReview || hasVerifyCmds) && !soleWorkerIsReviewer;
       const triageSummary: LeadTriageSummary = {
         action: "delegate",
         ...(triagePlan.reason ? { reason: triagePlan.reason } : {}),
@@ -1010,6 +1085,8 @@ export async function runTeamMission(params: {
 
       const maxFixCycles = Math.max(1, Math.min(5, team.max_rounds || 2));
       let verified = false;
+      let providerOutageAborted = false;
+      let outageErrorMsg = "";
       let lastFeedback = "";
       let lastChecks: VerificationCheckResult[] = [];
       let pendingAgentIds = new Set<string>(tasksByAgent.keys());
@@ -1035,10 +1112,13 @@ export async function runTeamMission(params: {
               : `Fix Cycle ${cycle}/${maxFixCycles}: Targeted revision by ${activeNames.join(", ")}...`,
         });
 
-        // Phase 2: Parallel Multi-Step Execution per Assigned (or Flagged) Specialist
+        // Phase 2: Parallel Multi-Step Execution per Assigned (or Flagged) Specialist (lightly staggered to avoid 429/503 bursts)
         const teamWorkspaceDir = resolveTeamWorkspaceDir(team.id);
         const execResults = await Promise.all(
-          activeEntries.map(async ([agentKey, items]) => {
+          activeEntries.map(async ([agentKey, items], idx) => {
+            if (activeEntries.length > 1 && idx > 0) {
+              await new Promise((r) => setTimeout(r, Math.min(900, idx * 180)));
+            }
             const member = items[0].agent;
             if (cycle > 1) {
               const incomingReviewIds = reviewMsgIdsByAgentId.get(agentKey) || [];
@@ -1126,6 +1206,11 @@ export async function runTeamMission(params: {
               return res;
             } catch (err) {
               if (isFatalMissionError(err, params.signal)) throw err;
+              for (const it of items) {
+                db.prepare("UPDATE team_tasks SET status = 'blocked', updated_at = datetime('now') WHERE id = ?").run(
+                  it.id
+                );
+              }
               const fallbackRes = makeFallbackAgentResult(member, "Execution", err);
               latestResultByAgent.set(agentKey, { cycle, result: fallbackRes });
               return fallbackRes;
@@ -1150,17 +1235,33 @@ export async function runTeamMission(params: {
               phase: cycle === 1 ? "execution_build" : "fix_cycle",
               stepsUsed: r.stepsUsed,
               durationMs: r.durationMs,
+              ...(r.failed ? { error: r.content } : {}),
             },
           });
         }
 
         if (params.signal?.aborted) throw new Error("Mission stopped by user.");
 
+        // Short-circuit cascade when ALL active specialists crashed on upstream provider errors
+        const allActiveFailed = execResults.length > 0 && execResults.every((r) => Boolean(r.failed));
+        if (allActiveFailed) {
+          providerOutageAborted = true;
+          outageErrorMsg = execResults[0]?.content || "All active specialists failed due to upstream provider errors.";
+          params.onEvent?.({
+            type: "team_phase",
+            phase: "provider_outage",
+            detail: `All active specialist(s) hit upstream provider errors; skipping redundant QA/fix cascade.`,
+          });
+          break;
+        }
+
         if (!shouldRunReview) {
           params.onEvent?.({
             type: "team_phase",
             phase: "verification_skipped",
-            detail: "QA verification skipped per Lead Smart Triage (lightweight task).",
+            detail: soleWorkerIsReviewer
+              ? `QA self-review skipped (${reviewer.name} executed the task directly).`
+              : "QA verification skipped per Lead Smart Triage (lightweight task).",
           });
           break;
         }
@@ -1222,6 +1323,7 @@ export async function runTeamMission(params: {
 
         let verifyRes: AgentRunResult;
         let verifyError = "";
+        const reviewerMaxSteps = Math.min(25, Math.max(8, Number(reviewer.max_iterations || 25)));
         try {
           verifyRes = await runAgentTurn({
             agentId: reviewer.id,
@@ -1229,6 +1331,7 @@ export async function runTeamMission(params: {
             sessionId: params.sessionId,
             channelId: params.channelId,
             chatId: params.chatId,
+            maxIterations: reviewerMaxSteps,
             signal: params.signal,
             prompt:
               `User Mission:\n${params.userPrompt}\n\n` +
@@ -1239,7 +1342,7 @@ export async function runTeamMission(params: {
               `2. Use \`consult_teammate\` if anything needs clarification or extra check from a specialist, and run any additional build/test checks via \`term_exec\`.\n` +
               `3. Start your final conclusion line with EXACTLY \`VERDICT: PASS\` ONLY if all checks genuinely pass, OR \`VERDICT: NEEDS_FIX\`. When returning \`VERDICT: NEEDS_FIX\`, direct specific revision notes ONLY to the teammate(s) who need to rework using lines formatted as:\nREVISE [ExactAgentName]: <exact issue to fix and expected proof>`,
             extraSystemNote:
-              "You are the Verification Gate in Execute & Verify Mode. Machine exit codes are authoritative; never rubber-stamp failing builds.",
+              "You are the Verification Gate in Execute & Verify Mode. Machine exit codes are authoritative; never rubber-stamp failing builds. Keep verification crisp and targeted.",
             onEvent: params.onEvent,
           });
         } catch (err) {
@@ -1285,15 +1388,29 @@ export async function runTeamMission(params: {
           break;
         }
 
+        // If the Reviewer itself crashed on an upstream provider error, do NOT broadcast fake NEEDS_FIX error spam to teammates or spin blind fix cycles
+        if (verifyError) {
+          params.onEvent?.({
+            type: "team_phase",
+            phase: "verification_error",
+            detail: `${reviewer.name} verification interrupted by upstream provider error; proceeding to synthesis.`,
+          });
+          break;
+        }
+
         lastFeedback = `${progReportText}\n\nReviewer Critique:\n${verifyRes.content}`.slice(0, 3200);
         const parsedRev = parseReviewerRevisions(verifyRes.content, progChecks, taskRecords);
-        pendingAgentIds = new Set(parsedRev.targetAgentIds);
+        // Never ask the Reviewer to revise itself if it also appeared in taskRecords alongside builders
+        const filteredTargets = parsedRev.targetAgentIds.filter(
+          (tid) => tid !== reviewer.id || parsedRev.targetAgentIds.length === 1
+        );
+        pendingAgentIds = new Set(filteredTargets);
         feedbackByAgentId = parsedRev.feedbackByAgentId;
         reviewMsgIdsByAgentId = new Map();
 
         if (cycle < maxFixCycles) {
           let reopenedCount = 0;
-          for (const targetId of parsedRev.targetAgentIds) {
+          for (const targetId of filteredTargets) {
             const targetItems = tasksByAgent.get(targetId) || [];
             const targetAgent = targetItems[0]?.agent;
             if (!targetAgent) continue;
@@ -1343,27 +1460,37 @@ export async function runTeamMission(params: {
 
       let synthesis: AgentRunResult;
       let synthError = "";
-      try {
-        synthesis = await runAgentTurn({
-          agentId: sender.id,
-          teamId: team.id,
-          sessionId: params.sessionId,
-          channelId: params.channelId,
-          chatId: params.chatId,
-          maxIterations: 5,
-          signal: params.signal,
-          prompt:
-            `Original User Mission:\n${params.userPrompt}\n\n` +
-            `Verification Status: ${verificationStatusLabel}\n\n` +
-            `Execution & Verification Log:\n${allNotes}\n\n` +
-            `Deliver a crisp, executive final summary to the user: what was actually built/executed, exact file paths & live terminal sessions (with \`tmux attach\` or URLs if any), verification results, and any next step.`,
-          extraSystemNote: `You are delivering the final verified execution report for ${team.name}.`,
-          onEvent: params.onEvent,
-        });
-      } catch (err) {
-        if (isFatalMissionError(err, params.signal)) throw err;
-        synthError = err instanceof Error ? err.message : String(err);
-        synthesis = makeFallbackSynthesis(sender, team.name, contributions, err, lastChecks);
+      if (providerOutageAborted) {
+        synthError = outageErrorMsg;
+        synthesis = makeFallbackSynthesis(sender, team.name, contributions, outageErrorMsg, lastChecks);
+      } else {
+        try {
+          synthesis = await runAgentTurn({
+            agentId: sender.id,
+            teamId: team.id,
+            sessionId: params.sessionId,
+            channelId: params.channelId,
+            chatId: params.chatId,
+            maxIterations: 4,
+            stepLimitWrapPrompt:
+              "Deliver the final concise user-facing summary immediately in the exact same language as the user without calling more tools.",
+            signal: params.signal,
+            prompt:
+              `Original User Mission:\n${params.userPrompt}\n\n` +
+              `Verification Status: ${verificationStatusLabel}\n\n` +
+              `Execution & Verification Log:\n${allNotes}\n\n` +
+              `Deliver a crisp, executive final summary directly to the user:\n` +
+              `- Reply in the EXACT same language as the user's message.\n` +
+              `- Lead with the clear outcome/status first, then key verified facts/file paths/terminals (with \`tmux attach\` or URLs if any), then concrete next step if needed.\n` +
+              `- Be concise and scannable (avoid redundant walls of text, internal routing tags, or raw stack traces).`,
+            extraSystemNote: `You are delivering the final verified execution report for ${team.name}. Mirror the user's language and formatting preferences strictly.`,
+            onEvent: params.onEvent,
+          });
+        } catch (err) {
+          if (isFatalMissionError(err, params.signal)) throw err;
+          synthError = err instanceof Error ? err.message : String(err);
+          synthesis = makeFallbackSynthesis(sender, team.name, contributions, err, lastChecks);
+        }
       }
 
       const execInteractions = collectTeamInteractionStats(team.id, params.sessionId, [

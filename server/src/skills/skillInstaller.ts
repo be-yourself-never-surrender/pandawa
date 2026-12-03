@@ -375,7 +375,7 @@ async function safeFetchBuffer(rawUrl: string, maxBytes: number): Promise<Buffer
   await assertSafeOutboundUrl(rawUrl);
   const res = await fetch(rawUrl, {
     redirect: "follow",
-    headers: { "User-Agent": "Pandawa-Skill-Installer/7.0" },
+    headers: { "User-Agent": "Pandawa-Skill-Installer/0.1" },
     signal: AbortSignal.timeout(30_000),
   });
   if (res.url && res.url !== rawUrl) {

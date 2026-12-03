@@ -149,7 +149,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
             Command Center
           </h1>
           <span className="text-[11px] font-mono text-zinc-500 hidden sm:inline">
-            Control Plane · v{status?.version || "7.0.0"}
+            Control Plane · v{status?.version || "0.1.0"}
           </span>
         </div>
 
